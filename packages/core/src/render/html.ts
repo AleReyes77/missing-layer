@@ -7,7 +7,7 @@
  * scenarios show is missing as dashed "ghost" shapes.
  */
 import { handoffCovered, handoffsOf } from '../detectors/index.js';
-import { categoryLabel, CATEGORY_SHORT, severityLabel, ui, verdictLabel } from '../i18n.js';
+import { acceptedCount, categoryLabel, CATEGORY_SHORT, severityCountLabel, severityLabel, ui, verdictCount, verdictLabel } from '../i18n.js';
 import { CATEGORIES } from '../types.js';
 import type { Flow, Gap, Handler, Report, Scenario, ScenarioVerdict, Step, SystemModel } from '../types.js';
 import { VERSION } from '../version.js';
@@ -320,12 +320,12 @@ ${ring(report.score)}
 <div>
 <p class="label">${esc(ui(lang, 'completeness'))}</p>
 <div class="stats">
-<div class="stat critical"><b>${s.bySeverity.critical}</b><span>${esc(severityLabel(lang, 'critical'))}</span></div>
-<div class="stat high"><b>${s.bySeverity.high}</b><span>${esc(severityLabel(lang, 'high'))}</span></div>
-<div class="stat medium"><b>${s.bySeverity.medium}</b><span>${esc(severityLabel(lang, 'medium'))}</span></div>
-<div class="stat"><b>${s.bySeverity.low}</b><span>${esc(severityLabel(lang, 'low'))}</span></div>
+<div class="stat critical"><b>${s.bySeverity.critical}</b><span>${esc(severityCountLabel(lang, 'critical', s.bySeverity.critical))}</span></div>
+<div class="stat high"><b>${s.bySeverity.high}</b><span>${esc(severityCountLabel(lang, 'high', s.bySeverity.high))}</span></div>
+<div class="stat medium"><b>${s.bySeverity.medium}</b><span>${esc(severityCountLabel(lang, 'medium', s.bySeverity.medium))}</span></div>
+<div class="stat"><b>${s.bySeverity.low}</b><span>${esc(severityCountLabel(lang, 'low', s.bySeverity.low))}</span></div>
 </div>
-<p class="meta" style="margin-top:12px">${cov.scenarios.total} ${esc(ui(lang, 'scenarios').toLowerCase())} ${esc(ui(lang, 'generated'))} · ${cov.scenarios.handled} ${esc(verdictLabel(lang, 'handled'))} · ${cov.scenarios.unhandled} ${esc(verdictLabel(lang, 'unhandled'))} · ${cov.scenarios.inconsistent} ${esc(verdictLabel(lang, 'inconsistent'))} · ${cov.scenarios.stuck} ${esc(verdictLabel(lang, 'stuck'))}${s.accepted ? ` · ${s.accepted} ${esc(ui(lang, 'accepted'))}` : ''}</p>
+<p class="meta" style="margin-top:12px">${cov.scenarios.total} ${esc(ui(lang, 'scenarios').toLowerCase())} ${esc(ui(lang, 'generated'))} · ${(['handled', 'unhandled', 'inconsistent', 'stuck', 'unbounded'] as const).filter((v) => v === 'handled' || cov.scenarios[v] > 0).map((v) => esc(verdictCount(lang, v, cov.scenarios[v]))).join(' · ')}${s.accepted ? ` · ${esc(acceptedCount(lang, s.accepted))}` : ''}</p>
 </div>
 </section>
 

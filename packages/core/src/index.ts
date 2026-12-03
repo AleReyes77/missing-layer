@@ -26,7 +26,7 @@ export {
   type Handoff,
 } from './detectors/index.js';
 export { formatIssue, ModelError, type ModelIssue } from './errors.js';
-export { CATEGORY_LABEL, categoryLabel, parseLang, SEVERITY_LABEL, severityCount, severityLabel, ui, VERDICT_LABEL, verdictLabel } from './i18n.js';
+export { acceptedCount, CATEGORY_LABEL, categoryLabel, gapCount, parseLang, SEVERITY_LABEL, severityCount, severityCountLabel, severityLabel, ui, VERDICT_LABEL, verdictCount, verdictLabel } from './i18n.js';
 export { DEFAULT_OUTCOMES, flowStart, loadModel, MODEL_LIMITS, normalizeModel, type LoadResult } from './model.js';
 export { esc, md, wrap } from './render/common.js';
 export { toHtml } from './render/html.js';

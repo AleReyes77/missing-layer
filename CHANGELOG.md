@@ -3,6 +3,12 @@
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and
 the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Spanish reports agree in number after a count ("3 críticos", "5 atascados", "1 aceptado", "1 vacío").
+
 ## [0.1.1] - 2026-12-02
 
 ### Security

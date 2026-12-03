@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Alejandro Reyes. Part of The Missing Layer.
 import type { Comparison } from '../compare.js';
-import { categoryLabel, CATEGORY_SHORT, severityLabel, ui, verdictLabel } from '../i18n.js';
+import { acceptedCount, categoryLabel, CATEGORY_SHORT, gapCount, severityLabel, ui, verdictLabel } from '../i18n.js';
 import { describePath } from '../scenarios.js';
 import { CATEGORIES } from '../types.js';
 import type { Report, Severity } from '../types.js';
@@ -22,7 +22,7 @@ export function toMarkdown(report: Report, options: { limit?: number } = {}): st
   const out: string[] = [];
   out.push(`## ${ui(lang, 'title')} — ${md(report.model.name)}`);
   out.push('');
-  out.push(`**${ui(lang, 'completeness')}: ${report.score}/100** · ${report.summary.open} ${ui(lang, 'gaps')}${report.summary.accepted ? ` · ${report.summary.accepted} ${ui(lang, 'accepted')}` : ''} · ${report.coverage.scenarios.total} ${ui(lang, 'scenarios').toLowerCase()}`);
+  out.push(`**${ui(lang, 'completeness')}: ${report.score}/100** · ${gapCount(lang, report.summary.open)}${report.summary.accepted ? ` · ${acceptedCount(lang, report.summary.accepted)}` : ''} · ${report.coverage.scenarios.total} ${ui(lang, 'scenarios').toLowerCase()}`);
   out.push('');
   out.push(`| ${lang === 'es' ? 'Tipo' : 'Kind'} | ${ui(lang, 'gaps')} |`);
   out.push('| --- | ---: |');

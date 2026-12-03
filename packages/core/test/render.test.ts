@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { analyze, loadModel, scenariosToText, toHtml, toMarkdown, toSarif, toText } from '@missing-layer/core';
+import { acceptedCount, analyze, gapCount, loadModel, scenariosToText, severityCount, toHtml, toMarkdown, toSarif, toText, verdictCount } from '@missing-layer/core';
 
 const shop = readFileSync(new URL('../../../examples/shop.yaml', import.meta.url), 'utf8');
 
@@ -68,6 +68,22 @@ describe('renderers', () => {
     assert.ok(!/https?:\/\/(?!github\.com|json\.schemastore)/.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'no external resources');
     assert.equal((html.match(/<svg class="flow"/g) ?? []).length, model.flows.length);
     assert.match(html, /class="ghost"/, 'missing answers are drawn as ghost shapes');
+  });
+
+  it('uses singular and plural correctly in Spanish', () => {
+    assert.equal(severityCount('es', 'critical', 1), '1 crítico');
+    assert.equal(severityCount('es', 'critical', 3), '3 críticos');
+    assert.equal(verdictCount('es', 'stuck', 5), '5 atascados');
+    assert.equal(verdictCount('es', 'stuck', 1), '1 atascado');
+    assert.equal(acceptedCount('es', 1), '1 aceptado');
+    assert.equal(gapCount('es', 1), '1 vacío');
+    assert.equal(gapCount('en', 2), '2 gaps');
+    const es = analyze(model, { lang: 'es', warnings });
+    const html = toHtml(es, model);
+    assert.match(html, /5 atascados/);
+    assert.match(html, /1 aceptado(?!s)/);
+    assert.ok(html.includes('<b>3</b><span>críticos</span>'));
+    assert.ok(!/1 aceptados|5 atascado(?!s)/.test(toText(es)));
   });
 
   it('escapes hostile model text everywhere', () => {

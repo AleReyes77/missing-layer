@@ -39,8 +39,36 @@ export const SEVERITY_COUNT_LABEL: Record<Severity, Text> = {
   low: { en: 'low', es: 'bajos' },
 };
 
+/** The severity word that goes after a count: "1 crítico", "3 críticos", "0 críticos". */
+export function severityCountLabel(lang: Lang, s: Severity, n: number): string {
+  return n === 1 ? SEVERITY_LABEL[s][lang] : SEVERITY_COUNT_LABEL[s][lang];
+}
+
 export function severityCount(lang: Lang, s: Severity, n: number): string {
-  return `${n} ${n === 1 ? SEVERITY_LABEL[s][lang] : SEVERITY_COUNT_LABEL[s][lang]}`;
+  return `${n} ${severityCountLabel(lang, s, n)}`;
+}
+
+const VERDICT_PLURAL_ES: Record<ScenarioVerdict, string> = {
+  handled: 'con respuesta',
+  unhandled: 'sin respuesta',
+  inconsistent: 'inconsistentes',
+  stuck: 'atascados',
+  unbounded: 'sin fin',
+};
+
+/** A verdict after a count: "5 stuck" / "5 atascados". */
+export function verdictCount(lang: Lang, v: ScenarioVerdict, n: number): string {
+  return `${n} ${lang === 'es' && n !== 1 ? VERDICT_PLURAL_ES[v] : VERDICT_LABEL[v][lang]}`;
+}
+
+/** "1 accepted" / "1 aceptado" / "2 aceptados". */
+export function acceptedCount(lang: Lang, n: number): string {
+  return `${n} ${n === 1 ? UI.acceptedOne[lang] : UI.accepted[lang]}`;
+}
+
+/** "1 gap" / "3 gaps" / "1 vacío" / "3 vacíos". */
+export function gapCount(lang: Lang, n: number): string {
+  return `${n} ${n === 1 ? UI.gap[lang] : UI.gaps[lang]}`;
 }
 
 export const VERDICT_LABEL: Record<ScenarioVerdict, Text> = {

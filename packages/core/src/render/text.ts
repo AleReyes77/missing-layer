@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Alejandro Reyes. Part of The Missing Layer.
 import type { Comparison } from '../compare.js';
-import { categoryLabel, CATEGORY_SHORT, severityCount, severityLabel, ui, verdictLabel } from '../i18n.js';
+import { acceptedCount, categoryLabel, CATEGORY_SHORT, gapCount, severityCount, severityLabel, ui, verdictCount, verdictLabel } from '../i18n.js';
 import { describePath } from '../scenarios.js';
 import { CATEGORIES } from '../types.js';
 import type { Gap, Report, Scenario, Severity } from '../types.js';
@@ -67,11 +67,11 @@ export function toText(report: Report, options: TextOptions = {}): string {
     .filter((k) => s.bySeverity[k] > 0)
     .map((k) => paint(SEVERITY_COLOR[k], severityCount(lang, k, s.bySeverity[k])))
     .join(' · ');
-  out.push(`${s.open} ${ui(lang, s.open === 1 ? 'gap' : 'gaps')}${sev ? `: ${sev}` : ''}${s.accepted ? paint('gray', `   (${s.accepted} ${ui(lang, 'accepted')})`) : ''}`);
+  out.push(`${gapCount(lang, s.open)}${sev ? `: ${sev}` : ''}${s.accepted ? paint('gray', `   (${acceptedCount(lang, s.accepted)})`) : ''}`);
   const c = report.coverage.scenarios;
   const verdicts = (['handled', 'unhandled', 'inconsistent', 'stuck', 'unbounded'] as const)
     .filter((v) => c[v] > 0)
-    .map((v) => `${c[v]} ${verdictLabel(lang, v)}`)
+    .map((v) => verdictCount(lang, v, c[v]))
     .join(' · ');
   out.push(`${ui(lang, 'scenarios')}: ${c.total} ${ui(lang, 'generated')}${verdicts ? ` · ${verdicts}` : ''}`);
   out.push('');
