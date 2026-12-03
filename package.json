@@ -26,13 +26,14 @@
     "clean": "node scripts/clean.mjs",
     "typecheck": "tsc -p tsconfig.test.json",
     "test": "node --test --disable-warning=ExperimentalWarning \"packages/*/test/*.test.ts\"",
-    "check": "npm run build && npm run typecheck && npm test && npm run scan:secrets",
+    "check": "npm run build && npm run typecheck && npm test && npm run scan:secrets && npm run scan:open-core",
     "demo": "node packages/cli/dist/main.js analyze examples/shop.yaml",
-    "demo:es": "node packages/cli/dist/main.js analyze examples/tienda.yaml --lang es",
+    "demo:es": "node packages/cli/dist/main.js analyze examples/suscripciones.yaml --lang es",
     "demo:html": "node packages/cli/dist/main.js analyze examples/shop.yaml --format html --out missing-layer-report.html",
     "demo:sketch": "node packages/cli/dist/main.js sketch \"Compra -> Pago -> Inventario -> Envío -> Confirmación\" --lang es",
     "demo:compare": "node packages/cli/dist/main.js compare examples/shop.yaml examples/shop-fixed.yaml",
     "scan:secrets": "node scripts/scan-secrets.mjs",
+    "scan:open-core": "node scripts/check-open-core.mjs",
     "evidence": "node scripts/make-evidence.mjs"
   },
   "devDependencies": {

@@ -5,9 +5,16 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Open-core boundary guard (`npm run scan:open-core`, also part of `npm run check` and CI): fails if private or
+  premium code (`premium/`, `plugins-private/`, or a `tier: 'premium'` plugin copied into the open core) is tracked
+  in this public repository. Turns the `.gitignore` convention into an enforced invariant.
+
 ### Fixed
 
 - Spanish reports agree in number after a count ("3 críticos", "5 atascados", "1 aceptado", "1 vacío").
+- `npm run demo:es` now analyzes the example it ships (`examples/suscripciones.yaml`).
 
 ## [0.1.1] - 2026-12-02
 
