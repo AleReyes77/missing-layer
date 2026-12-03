@@ -3,6 +3,15 @@
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and
 the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-02
+
+### Security
+
+- The CLI reads model files through a single file descriptor and creates files atomically (`wx`), so a file
+  cannot be swapped between the check and the use (CodeQL js/file-system-race).
+- `slug()` and the sketch sentence splitter run in linear time on adversarial input and bound their input
+  (CodeQL js/polynomial-redos).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

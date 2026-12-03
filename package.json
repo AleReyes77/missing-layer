@@ -1,6 +1,6 @@
 {
   "name": "missing-layer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The Missing Layer — finds what a system should have and was never built: missing responses, compensations, checks, owners, transitions and recovery paths.",
   "license": "AGPL-3.0-or-later",

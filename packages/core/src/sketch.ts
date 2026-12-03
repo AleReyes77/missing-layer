@@ -103,8 +103,10 @@ export interface SketchResult {
 
 /** Splits `A -> B → C, D then E` into steps. */
 export function splitSketch(sentence: string): string[] {
+  // No `\s*` around the separators (that is quadratic on long runs of spaces): split, then trim each part.
   return sentence
-    .split(/\s*(?:->|→|=>|⇒|>|,|;|\band then\b|\bthen\b|\by luego\b|\bluego\b|\by despu[eé]s\b|\bdespu[eé]s\b)\s*/i)
+    .slice(0, 2000)
+    .split(/->|→|=>|⇒|>|,|;|\band then\b|\bthen\b|\by luego\b|\bluego\b|\by despu[eé]s\b|\bdespu[eé]s\b/i)
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
     .slice(0, 40);

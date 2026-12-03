@@ -1,6 +1,6 @@
 {
   "name": "@missing-layer/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Missing Layer engine: models how a system should work and finds what was never built. Zero dependencies, runs in Node and the browser.",
   "license": "AGPL-3.0-or-later",
   "author": "Alejandro Reyes",

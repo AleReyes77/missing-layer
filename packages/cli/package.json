@@ -1,6 +1,6 @@
 {
   "name": "@missing-layer/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "missing-layer command line: analyze a system model, list failure scenarios, sketch a model from one sentence, compare versions.",
   "license": "AGPL-3.0-or-later",
   "author": "Alejandro Reyes",
@@ -15,7 +15,7 @@
   },
   "files": ["dist"],
   "bin": { "missing-layer": "./dist/main.js" },
-  "dependencies": { "@missing-layer/core": "0.1.0" },
+  "dependencies": { "@missing-layer/core": "0.1.1" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AleReyes77/missing-layer.git",

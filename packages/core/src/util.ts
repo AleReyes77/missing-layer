@@ -9,13 +9,18 @@ export function clean(text: string): string {
 
 /** `Charge the card` → `charge-the-card`. Keeps letters with accents. */
 export function slug(text: string): string {
-  return text
+  const dashed = text
+    .slice(0, 400)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .replace(/[^a-z0-9]+/g, '-');
+  // Trim dashes with indexes, not a regex anchored at the end (linear on any input).
+  let start = 0;
+  let end = dashed.length;
+  while (start < end && dashed[start] === '-') start++;
+  while (end > start && dashed[end - 1] === '-') end--;
+  return dashed.slice(start, end).slice(0, 60).replace(/-$/, '');
 }
 
 /** Edit distance, for "did you mean" hints. */

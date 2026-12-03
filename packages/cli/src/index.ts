@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Alejandro Reyes. Part of The Missing Layer.
 
 /** `missing-layer` command line. `run()` takes its I/O as parameters so it can be tested without a terminal. */
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import {
   analyze,
@@ -109,22 +109,46 @@ Exit codes: 0 ok · 1 gaps at or above --fail-on · 2 usage or model error
 `;
 }
 
+const errorCode = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code;
+
+/** Reads a file through one descriptor: the size check and the read see the same file (no check-then-use race). */
 function readModelFile(path: string, io: CliIO): { model: SystemModel; warnings: string[]; display: string } {
   const full = resolve(io.cwd, path);
-  if (!existsSync(full)) throw new UsageError(`File not found: ${path}`);
-  const stat = statSync(full);
-  if (!stat.isFile()) throw new UsageError(`Not a file: ${path}`);
-  if (stat.size > YAML_LIMITS.chars * 4) throw new UsageError(`File too large: ${path}`);
+  let fd: number;
+  try {
+    fd = openSync(full, 'r');
+  } catch (error) {
+    throw new UsageError(errorCode(error) === 'ENOENT' ? `File not found: ${path}` : `Cannot read ${path}: ${(error as Error).message}`);
+  }
+  let text: string;
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new UsageError(`Not a file: ${path}`);
+    if (stat.size > YAML_LIMITS.chars * 4) throw new UsageError(`File too large: ${path}`);
+    text = readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
+  }
   const display = relative(io.cwd, full).replace(/\\/g, '/') || path;
-  const { model, warnings } = loadModel(readFileSync(full, 'utf8'), display);
+  const { model, warnings } = loadModel(text, display);
   return { model, warnings, display };
+}
+
+/** Writes a file. Without `overwrite` the file must not exist; the check is atomic (`wx`). */
+function writeNew(full: string, display: string, content: string, overwrite: boolean): void {
+  try {
+    writeFileSync(full, content, { flag: overwrite ? 'w' : 'wx' });
+  } catch (error) {
+    if (errorCode(error) === 'EEXIST') throw new UsageError(`${display} already exists (use --force to overwrite)`);
+    throw error;
+  }
 }
 
 function writeOut(path: string, content: string, io: CliIO, force: boolean, protect: string[] = []): string {
   const full = resolve(io.cwd, path);
   if (protect.some((p) => resolve(io.cwd, p) === full)) throw new UsageError(`Refusing to overwrite the model file ${path}`);
-  if (existsSync(full) && !force && !/\.(html|md|json|sarif|txt)$/i.test(full)) throw new UsageError(`${path} already exists (use --force to overwrite)`);
-  writeFileSync(full, content);
+  // Reports may be regenerated in place; anything else (a model) needs --force.
+  writeNew(full, path, content, force || /\.(html|md|json|sarif|txt)$/i.test(full));
   return full;
 }
 
@@ -275,8 +299,7 @@ function cmdValidate(args: ParsedArgs, io: CliIO, lang: Lang): number {
 function cmdInit(args: ParsedArgs, io: CliIO, lang: Lang): number {
   const file = args.positional[0] ?? (lang === 'es' ? 'sistema.yaml' : 'system.yaml');
   const full = resolve(io.cwd, file);
-  if (existsSync(full) && !args.flags.has('force')) throw new UsageError(`${file} already exists (use --force to overwrite)`);
-  writeFileSync(full, lang === 'es' ? STARTER_ES : STARTER_EN);
+  writeNew(full, file, lang === 'es' ? STARTER_ES : STARTER_EN, args.flags.has('force'));
   io.stdout(lang === 'es' ? `Modelo inicial escrito en ${file}. Edítalo y ejecuta: missing-layer analyze ${file} --lang es\n` : `Starter model written to ${file}. Edit it, then run: missing-layer analyze ${file}\n`);
   return EXIT.ok;
 }

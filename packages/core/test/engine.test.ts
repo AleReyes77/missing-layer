@@ -12,6 +12,8 @@ import {
   parseYaml,
   simulate,
   sketch,
+  slug,
+  splitSketch,
   toYaml,
   type MissingLayerPlugin,
   type Report,
@@ -279,6 +281,16 @@ describe('compare and sketch', () => {
     assert.equal(gap?.severity, 'critical');
     assert.match(gap?.title ?? '', /«Inventario» falla después de que «Pago» salió bien/);
     assert.equal(result.notes.length, 5);
+  });
+
+  it('stays linear on adversarial input', () => {
+    const started = performance.now();
+    assert.equal(slug(`${'-'.repeat(200_000)}a${'-'.repeat(200_000)}`), '');
+    assert.equal(slug('--Charge the card!--'), 'charge-the-card');
+    assert.deepEqual(splitSketch(`A${'\t'.repeat(200_000)}x`), ['A'], 'input is bounded to 2000 characters');
+    assert.deepEqual(splitSketch(`A${' '.repeat(500)}->${'\t'.repeat(500)}B`), ['A', 'B']);
+    assert.deepEqual(splitSketch('Pago y luego Envío'), ['Pago', 'Envío']);
+    assert.ok(performance.now() - started < 1000);
   });
 
   it('splits sentences in several styles', () => {

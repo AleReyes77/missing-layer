@@ -143,6 +143,6 @@ describe('missing-layer CLI', () => {
     assert.equal((await cli(['analyze', 'examples/shop.yaml', '--format', 'pdf'])).code, 2);
     assert.equal((await cli(['analyze', 'examples/shop.yaml', '--bogus'])).code, 2);
     assert.equal((await cli(['analyze', 'missing.yaml'])).code, 2);
-    assert.equal((await cli(['--version'])).out.trim(), '0.1.0');
+    assert.equal((await cli(['--version'])).out.trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
   });
 });
