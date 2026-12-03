@@ -1,0 +1,148 @@
+# The Missing Layer — modelo de ejemplo en español: una plataforma SaaS con suscripción mensual.
+#
+#   Alta → Prueba gratis → Cobro → Renovación → Baja
+#
+# Las claves del modelo van en inglés; los nombres y textos pueden ir en español. Ejecuta:
+#
+#   missing-layer analyze examples/suscripciones.yaml --lang es
+
+system:
+  name: Nube Clara — suscripciones
+  description: Plataforma SaaS con plan mensual — alta, fin de la prueba, cobro recurrente y baja.
+
+teams: [producto, facturacion, soporte]
+
+components:
+  - id: web
+    name: Panel web
+    kind: ui
+    owner: producto
+  - id: cuentas
+    name: Servicio de cuentas
+    kind: service
+    owner: producto
+    critical: true
+  - id: pasarela
+    name: Pasarela de pagos
+    kind: external
+    owner: facturacion
+    critical: true
+  - id: facturas
+    name: Servicio de facturación
+    kind: service
+    owner: facturacion
+  - id: accesos
+    name: Control de accesos
+    kind: service
+    owner: producto
+  - id: correo
+    name: Correo transaccional
+    kind: external
+
+entities:
+  - id: suscripcion
+    name: suscripción
+    states: [prueba, activa, pago_pendiente, suspendida, cancelada, vencida]
+    initial: prueba
+    terminal: [cancelada, vencida]
+    transitions:
+      - { from: pago_pendiente, to: activa, on: tarjeta-actualizada, external: true }
+      - { from: suspendida, to: cancelada, on: baja-definitiva }
+
+flows:
+  - id: alta
+    name: Alta con prueba gratis
+    owner: producto
+    entity: suscripcion
+    entry: cuentas
+    steps:
+      - id: crear-cuenta
+        action: Crear la cuenta
+        component: cuentas
+        kind: write
+        validates: [un-plan-por-cuenta]
+        on:
+          failure: abort
+      - id: dar-acceso
+        action: Dar acceso al plan
+        component: accesos
+        effect: { id: acceso.otorgado, label: Acceso otorgado, undo: Quitar acceso }
+      - id: bienvenida
+        action: Enviar correo de bienvenida
+        component: correo
+        effect: { id: cliente.avisado, label: Cliente avisado, irreversible: true }
+        on:
+          failure: ignore
+          timeout: ignore
+
+  - id: fin-de-prueba
+    name: Fin de la prueba gratis
+    owner: facturacion
+    entity: suscripcion
+    entry: cuentas
+    start: prueba
+    steps:
+      - id: primer-cobro
+        action: Cobrar el primer mes
+        component: pasarela
+        outcomes: [success, declined, timeout]
+        effect: { id: dinero.cobrado, label: Dinero cobrado }
+        set: activa
+        on:
+          declined: { do: end, set: pago_pendiente }
+          timeout: abort
+      - id: factura
+        action: Emitir la factura
+        component: facturas
+        effect: { id: factura.emitida, label: Factura emitida }
+
+  - id: renovacion
+    name: Renovación mensual
+    owner: facturacion
+    entity: suscripcion
+    entry: cuentas
+    start: activa
+    steps:
+      - id: cobro-mensual
+        action: Cobrar la renovación
+        component: pasarela
+        outcomes: [success, declined, timeout]
+        effect: { id: dinero.renovado, label: Renovación cobrada, undo: Reembolsar renovación }
+        publishes: [pago.recibido]
+        on:
+          declined: { do: end, set: pago_pendiente }
+          timeout: retry
+
+  - id: baja
+    name: El cliente cancela
+    entity: suscripcion
+    entry: cuentas
+    start: activa
+    steps:
+      - id: quitar-acceso
+        action: Quitar el acceso
+        component: accesos
+        set: cancelada
+        on:
+          failure: escalate
+
+events:
+  - id: pago.recibido
+  - id: cuenta.eliminada
+    consumers: [correo]
+
+rules:
+  - id: un-plan-por-cuenta
+    statement: Una cuenta tiene un solo plan activo
+  - id: reembolso-proporcional
+    statement: Al cancelar se reembolsa la parte proporcional del mes
+  - id: limite-usuarios
+    statement: El plan básico admite hasta 5 usuarios
+    enforcedBy: [web-limite-usuarios]
+
+checks:
+  - id: conciliacion-cobros
+    name: Conciliación de cobros con la pasarela
+    kind: reconciliation
+    verifies: [renovacion]
+    schedule: daily

@@ -1,0 +1,174 @@
+# The Missing Layer — example model: an online shop.
+#
+#   Purchase → Payment → Inventory → Shipping → Confirmation
+#
+# Every piece works on its own. The model describes what was built — and, on purpose, leaves out what nobody
+# designed. Run:
+#
+#   missing-layer analyze examples/shop.yaml
+#
+# The fixed version of the same system is examples/shop-fixed.yaml.
+
+system:
+  name: Northwind Shop
+  description: Online store — purchase, payment, inventory, shipping and confirmation.
+
+teams: [commerce, payments, logistics, support]
+
+components:
+  - id: storefront
+    name: Storefront
+    kind: ui
+    owner: commerce
+  - id: orders
+    name: Order service
+    kind: service
+    owner: commerce
+    critical: true
+  - id: payments
+    name: Payment provider
+    kind: external
+    critical: true
+  - id: inventory
+    name: Inventory service
+    kind: service
+    owner: logistics
+  - id: shipping
+    name: Shipping carrier
+    kind: external
+    owner: logistics
+  - id: mailer
+    name: E-mail service
+    kind: external
+    owner: support
+  - id: legacy-crm
+    name: Legacy CRM
+    kind: service
+
+entities:
+  - id: order
+    name: order
+    states: [pending, paid, reserved, shipped, confirmed, delivered, payment_failed, cancelled, refunded]
+    initial: pending
+    terminal: [delivered, payment_failed, cancelled, refunded]
+    transitions:
+      - { from: confirmed, to: delivered, on: carrier.delivered, external: true }
+
+flows:
+  - id: checkout
+    name: Purchase
+    owner: commerce
+    entity: order
+    entry: orders
+    steps:
+      - id: create-order
+        action: Create order
+        component: orders
+        kind: write
+        validates: [max-discount]
+        on:
+          failure: abort
+
+      - id: charge
+        action: Charge card
+        component: payments
+        outcomes: [success, declined, timeout]
+        effect:
+          id: money.charged
+          label: Money charged
+          undo: Refund payment
+        timeout: 10s
+        set: paid
+        on:
+          declined: { do: end, set: payment_failed }
+          timeout: { do: retry, max: 3, then: abort }
+
+      # Nobody decided what happens when the stock is gone after the customer has paid.
+      - id: reserve
+        action: Reserve stock
+        component: inventory
+        effect: { id: stock.reserved, label: Stock reserved, undo: Release stock }
+        set: reserved
+
+      - id: ship
+        action: Register shipment
+        component: shipping
+        effect: { id: shipment.registered, label: Shipment registered }
+        timeout: 15s
+        set: shipped
+        on:
+          failure: compensate
+          timeout: abort
+
+      - id: confirm
+        action: Send confirmation e-mail
+        component: mailer
+        effect: { id: customer.notified, label: Customer notified, irreversible: true }
+        timeout: 5s
+        publishes: [order.confirmed]
+        set: confirmed
+        on:
+          failure: ignore
+          timeout: ignore
+
+  - id: cancellation
+    name: Customer cancels a paid order
+    entity: order
+    start: paid
+    steps:
+      - id: refund
+        action: Refund payment
+        component: payments
+        effect: { id: money.refunded, label: Money refunded }
+        timeout: 10s
+        set: cancelled
+        on:
+          failure: escalate
+          timeout: escalate
+
+  - id: apply-coupon
+    name: Apply a coupon
+    owner: commerce
+    steps:
+      - id: check-coupon
+        action: Check the coupon in the browser
+        component: storefront
+        kind: compute
+        validates: [one-coupon]
+
+dependencies:
+  - from: orders
+    to: payments
+    timeout: 10s
+    retry: { max: 3 }
+
+events:
+  - id: order.confirmed
+  - id: stock.low
+    consumers: [inventory]
+
+rules:
+  - id: max-discount
+    statement: A discount never exceeds 30% of the order total
+  - id: one-coupon
+    statement: One coupon per order
+  - id: refund-approval
+    statement: Refunds above 500 USD need a manager's approval
+
+invariants:
+  - id: paid-orders-ship
+    statement: Every charged order gets a registered shipment
+    when: money.charged
+    then: shipment.registered
+    within: 24h
+
+checks:
+  - id: payments-dashboard
+    name: Payments dashboard
+    kind: monitor
+    verifies: [checkout]
+
+accepted:
+  - gap: isolated-component:legacy-crm
+    reason: Being decommissioned in Q1; no new flows will use it.
+    by: commerce

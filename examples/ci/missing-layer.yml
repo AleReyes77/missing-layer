@@ -1,0 +1,40 @@
+# Example GitHub Actions workflow: fail a pull request when the system model gains a critical design gap,
+# and show every gap on the model file through GitHub code scanning.
+#
+# Copy to .github/workflows/missing-layer.yml in your repository and adjust the model path.
+name: Design gaps
+
+on:
+  pull_request:
+    paths: ['architecture/system.yaml']
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  missing-layer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload SARIF
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install The Missing Layer
+        run: |
+          git clone --depth 1 https://github.com/AleReyes77/missing-layer.git "$RUNNER_TEMP/missing-layer"
+          cd "$RUNNER_TEMP/missing-layer" && npm ci && npm run build
+      - name: Analyze the model
+        run: node "$RUNNER_TEMP/missing-layer/packages/cli/dist/main.js" analyze architecture/system.yaml --format sarif --out missing-layer.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: missing-layer.sarif
+          category: missing-layer
+      - name: Gate on critical gaps
+        run: node "$RUNNER_TEMP/missing-layer/packages/cli/dist/main.js" analyze architecture/system.yaml --fail-on critical --limit 10

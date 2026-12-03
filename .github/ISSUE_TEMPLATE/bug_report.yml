@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as documented, a gap is wrong, or a real gap is missed.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? Do not use this form — report it privately: https://github.com/AleReyes77/missing-layer/security/advisories/new
+        Do not paste models of private systems. Reduce the problem to a small fictional model.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected and what the analysis said instead.
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Minimal model
+      description: The smallest YAML model that shows the problem (no private data).
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `missing-layer --version` and `node --version`.
+    validations:
+      required: true

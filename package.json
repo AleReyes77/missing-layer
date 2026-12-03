@@ -1,0 +1,42 @@
+{
+  "name": "missing-layer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Missing Layer — finds what a system should have and was never built: missing responses, compensations, checks, owners, transitions and recovery paths.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Alejandro Reyes",
+  "homepage": "https://github.com/AleReyes77/missing-layer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AleReyes77/missing-layer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AleReyes77/missing-layer/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -b packages/cli",
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test --disable-warning=ExperimentalWarning \"packages/*/test/*.test.ts\"",
+    "check": "npm run build && npm run typecheck && npm test && npm run scan:secrets",
+    "demo": "node packages/cli/dist/main.js analyze examples/shop.yaml",
+    "demo:es": "node packages/cli/dist/main.js analyze examples/tienda.yaml --lang es",
+    "demo:html": "node packages/cli/dist/main.js analyze examples/shop.yaml --format html --out missing-layer-report.html",
+    "demo:sketch": "node packages/cli/dist/main.js sketch \"Compra -> Pago -> Inventario -> Envío -> Confirmación\" --lang es",
+    "demo:compare": "node packages/cli/dist/main.js compare examples/shop.yaml examples/shop-fixed.yaml",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "evidence": "node scripts/make-evidence.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@missing-layer/core",
+  "version": "0.1.0",
+  "description": "The Missing Layer engine: models how a system should work and finds what was never built. Zero dependencies, runs in Node and the browser.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Alejandro Reyes",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AleReyes77/missing-layer.git",
+    "directory": "packages/core"
+  }
+}

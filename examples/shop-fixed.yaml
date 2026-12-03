@@ -1,0 +1,208 @@
+# The Missing Layer — example model: the same online shop after closing its gaps.
+#
+#   missing-layer compare examples/shop.yaml examples/shop-fixed.yaml
+#
+# Every outcome has an answer, every side effect can be undone (or was moved after the risky steps), every
+# hand-off between systems is reconciled, every state has a way out and every process has an owner.
+
+system:
+  name: Northwind Shop
+  description: Online store — purchase, payment, inventory, shipping and confirmation (gaps closed).
+
+teams: [commerce, payments, logistics, support]
+
+components:
+  - id: storefront
+    name: Storefront
+    kind: ui
+    owner: commerce
+  - id: orders
+    name: Order service
+    kind: service
+    owner: commerce
+    critical: true
+  - id: payments
+    name: Payment provider
+    kind: external
+    owner: payments
+    critical: true
+  - id: inventory
+    name: Inventory service
+    kind: service
+    owner: logistics
+  - id: shipping
+    name: Shipping carrier
+    kind: external
+    owner: logistics
+  - id: mailer
+    name: E-mail service
+    kind: external
+    owner: support
+
+entities:
+  - id: order
+    name: order
+    states: [pending, paid, reserved, shipped, confirmed, delivered, payment_failed, cancelled, abandoned, lost]
+    initial: pending
+    terminal: [delivered, payment_failed, cancelled, abandoned, lost]
+    transitions:
+      - { from: pending, to: abandoned, on: cleanup-stale-orders, timeout: true }
+      - { from: confirmed, to: delivered, on: carrier.delivered, external: true }
+      - { from: confirmed, to: lost, on: no-carrier-scan-14-days, timeout: true }
+
+flows:
+  - id: checkout
+    name: Purchase
+    owner: commerce
+    entity: order
+    entry: orders
+    steps:
+      - id: create-order
+        action: Create order
+        component: orders
+        kind: write
+        validates: [max-discount, one-coupon]
+        on:
+          failure: { do: abort, set: abandoned }
+
+      - id: charge
+        action: Charge card
+        component: payments
+        outcomes: [success, declined, timeout]
+        idempotent: true          # idempotency key = order id
+        effect:
+          id: money.charged
+          label: Money charged
+          undo: Refund payment
+          undoFails: escalate
+        timeout: 10s
+        set: paid
+        on:
+          declined: { do: end, set: payment_failed }
+          timeout: { do: retry, max: 3, then: { do: escalate, notify: payments } }
+
+      - id: reserve
+        action: Reserve stock
+        component: inventory
+        idempotent: true
+        effect: { id: stock.reserved, label: Stock reserved, undo: Release stock }
+        timeout: 3s
+        set: reserved
+        on:
+          failure: { do: compensate, set: cancelled }
+
+      - id: ship
+        action: Register shipment
+        component: shipping
+        idempotent: true
+        effect: { id: shipment.registered, label: Shipment registered, undo: Cancel shipment }
+        timeout: 15s
+        set: shipped
+        on:
+          failure: { do: compensate, set: cancelled }
+          timeout: { do: retry, max: 2, then: { do: escalate, notify: logistics } }
+
+      - id: confirm
+        action: Send confirmation e-mail
+        component: mailer
+        effect: { id: customer.notified, label: Customer notified, irreversible: true }
+        timeout: 5s
+        publishes: [order.confirmed]
+        set: confirmed
+        on:
+          # The order is confirmed even if the e-mail fails; the receipt is still in the customer's account.
+          failure: { do: ignore, set: confirmed }
+          timeout: { do: ignore, set: confirmed }
+
+  - id: cancellation
+    name: Customer cancels a paid order
+    owner: payments
+    entity: order
+    start: paid
+    steps:
+      - id: approve
+        action: Approve large refunds
+        component: orders
+        kind: compute
+        validates: [refund-approval]
+      - id: refund
+        action: Refund payment
+        component: payments
+        idempotent: true
+        effect: { id: money.refunded, label: Money refunded, undoFails: escalate }
+        timeout: 10s
+        set: cancelled
+        on:
+          failure: { do: escalate, notify: support }
+          timeout: { do: escalate, notify: support }
+
+  - id: send-receipt
+    name: Archive the receipt
+    owner: support
+    consumes: [order.confirmed]
+    steps:
+      - id: archive
+        action: Archive the receipt
+        component: orders
+        kind: write
+        on:
+          failure: { do: retry, max: 5, then: { do: escalate, notify: support } }
+
+dependencies:
+  - from: storefront
+    to: orders
+    timeout: 8s
+    retry: { max: 1 }
+  - from: orders
+    to: payments
+    timeout: 10s
+    retry: { max: 3 }
+    circuitBreaker: true
+  - from: orders
+    to: inventory
+    timeout: 3s
+  - from: orders
+    to: shipping
+    timeout: 15s
+    retry: { max: 2 }
+    fallback: queue the shipment and retry hourly
+  - from: orders
+    to: mailer
+    mode: async
+    timeout: 5s
+    fallback: outbox table, resent by a job
+
+events:
+  - id: order.confirmed
+    deadLetter: true
+
+rules:
+  - id: max-discount
+    statement: A discount never exceeds 30% of the order total
+  - id: one-coupon
+    statement: One coupon per order
+  - id: refund-approval
+    statement: Refunds above 500 USD need a manager's approval
+
+invariants:
+  - id: paid-orders-ship
+    statement: Every charged order gets a registered shipment
+    when: money.charged
+    then: shipment.registered
+    within: 24h
+    checkedBy: [reconcile-checkout]
+
+checks:
+  - id: reconcile-checkout
+    name: Nightly checkout reconciliation (payments ⇄ inventory ⇄ carrier ⇄ e-mail)
+    kind: reconciliation
+    verifies: [checkout, paid-orders-ship]
+    schedule: hourly
+    owner: commerce
+    alertsTo: commerce
+  - id: payments-dashboard
+    name: Payments dashboard
+    kind: monitor
+    verifies: [checkout, cancellation, send-receipt]
+    owner: payments
+    alertsTo: payments

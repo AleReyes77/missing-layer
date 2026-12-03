@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+coverage/
+
+# Generated reports (models and reports of your own systems stay out of the public repository)
+missing-layer-report.*
+*.sarif
+reports/
+
+# Copyright evidence bundles (generated locally, see docs/legal)
+evidence/
+
+# Environment & secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Private / premium plugins live in a separate private repository
+plugins-private/
+premium/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.log
+.idea/

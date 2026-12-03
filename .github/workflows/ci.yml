@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - name: Secret scan (working tree)
+        run: npm run scan:secrets
+      - name: Smoke test
+        shell: bash
+        run: |
+          node packages/cli/dist/main.js analyze examples/shop.yaml --limit 3
+          node packages/cli/dist/main.js analyze examples/suscripciones.yaml --lang es --format md --limit 3
+          node packages/cli/dist/main.js sketch "Compra -> Pago -> Inventario -> Envío -> Confirmación" --lang es --limit 1
+          node packages/cli/dist/main.js compare examples/shop.yaml examples/shop-fixed.yaml
+          node packages/cli/dist/main.js analyze examples/shop-fixed.yaml --fail-on low --out missing-layer-report.html
+
+  # The project checks its own example with the CI recipe it recommends (examples/ci/missing-layer.yml).
+  design-gate:
+    name: Design gate (SARIF)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - name: The fixed example has no open gaps
+        run: node packages/cli/dist/main.js analyze examples/shop-fixed.yaml --fail-on low --format sarif --out missing-layer.sarif

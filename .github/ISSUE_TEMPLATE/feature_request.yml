@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a new kind of gap, a model field or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which absence should The Missing Layer find?
+      description: Describe the situation nobody designed for, and how a model would reveal it (no private data).
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - "Yes, I can open a pull request (I will sign the CLA)"
+        - "No, just proposing"

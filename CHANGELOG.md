@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and
+the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-02
+
+### Added
+
+- `@missing-layer/core`: system model (components, flows with steps and outcomes, side effects with undo,
+  entities with states, dependencies, events, rules, invariants, checks, accepted gaps) with defaults, synonyms,
+  reference checks and "did you mean" hints.
+- Zero-dependency YAML reader (strict subset, line numbers for every key, bounded, no anchors) and writer; JSON
+  input.
+- Scenario generator: every flow through every outcome of every step, following the handlers the model defines;
+  verdicts handled, unhandled, inconsistent, stuck and unbounded; state transitions derived from the flows.
+- 32 detectors in seven kinds of absence — situations without a response, failures and dependencies without
+  recovery, missing verifications, states without transitions, rules without validation, connections that should
+  exist, processes without an owner — including inferred hand-offs between systems that nobody reconciles.
+- Design completeness score, coverage per dimension, accepted gaps (with wildcards), plugins with
+  `transformReport`.
+- Reports in text, Markdown, JSON, SARIF 2.1.0 (GitHub code scanning) and self-contained HTML with a blueprint of
+  each flow where missing answers are drawn as dashed "ghost" shapes, in English and Spanish.
+- `missing-layer analyze | scenarios | sketch | compare | validate | init | explain`; `--fail-on` for CI.
+- `sketch`: builds a first model from one sentence such as `Compra -> Pago -> Inventario -> Envío -> Confirmación`.
+- Examples: an online shop with planted gaps, the same shop with every gap closed, a SaaS subscription model in
+  Spanish, a personal-data plugin and a CI workflow.
+- AGPL-3.0 open core, CLA, trademark policy, security policy, CodeQL, TruffleHog, Dependabot, signed commits.

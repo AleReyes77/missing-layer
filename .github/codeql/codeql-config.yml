@@ -1,0 +1,6 @@
+name: The Missing Layer CodeQL config
+
+# Tests write temporary files and load example plugins on purpose.
+paths-ignore:
+  - packages/*/test
+  - examples
