@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // F5: compila, genera el informe del ejemplo en español y lo abre en tu navegador.
+      "name": "Abrir informe de ejemplo en el navegador",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "xdg-open missing-layer-report.ejemplo.html",
+      "windows": { "command": "start missing-layer-report.ejemplo.html" },
+      "osx": { "command": "open missing-layer-report.ejemplo.html" },
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "generar informe de ejemplo"
+    }
+  ]
+}

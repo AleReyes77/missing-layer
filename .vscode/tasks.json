@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "compilar", "type": "shell", "command": "npm run build", "problemMatcher": ["$tsc"] },
+    {
+      "label": "generar informe de ejemplo",
+      "type": "process",
+      "command": "node",
+      "args": ["packages/cli/dist/main.js", "analyze", "examples/suscripciones.yaml", "--lang", "es", "--format", "html", "--out", "missing-layer-report.ejemplo.html", "--force"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "compilar",
+      "problemMatcher": []
+    }
+  ]
+}
